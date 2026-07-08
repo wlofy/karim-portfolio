@@ -90,10 +90,14 @@ logos, not post cover images):
 
 ## 5. Launch / technical config
 
-- 🔴 **Real domain** — placeholder `https://karimzaheer.com` is hard-coded in:
-  `src/app/layout.tsx` (metadataBase), `src/app/sitemap.ts`, `src/app/robots.ts`.
-  Swap in the real domain before/at deploy.
-- 🔴 **Deploy** — not deployed yet. Push to GitHub → Vercel (see `HANDOFF.md`).
+- ✅ **Deployed** — live at **https://karimzaheer.vercel.app** via
+  github.com/wlofy/karim-portfolio. Every `git push` to `main` auto-redeploys.
+- ✅ **Canonical URL** — set to the live Vercel domain (sitemap/robots/OG correct).
+- 🟢 **Custom domain** — optional. Buy a domain (e.g. karimzaheer.com), add it in
+  Vercel → Settings → Domains, then set `NEXT_PUBLIC_SITE_URL` to it and redeploy.
+- 🟡 **Favicon** — still the default Next.js icon (`src/app/favicon.ico`). Replace
+  with a "K" monogram / brand mark.
+- 🟡 **Social share image (OG image)** — no custom preview image yet, so links shared
 - 🟡 **Favicon** — still the default Next.js icon (`src/app/favicon.ico`). Replace
   with a "K" monogram / brand mark.
 - 🟡 **Social share image (OG image)** — no custom preview image yet, so links shared
