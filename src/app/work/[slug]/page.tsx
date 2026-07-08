@@ -11,6 +11,7 @@ import { ResultStat } from "@/components/stats";
 import { PostTile, MediaSlot } from "@/components/media";
 import { CtaBand } from "@/components/cta-band";
 import { caseStudies, getCaseStudy, ctas } from "@/lib/content";
+import { getEffectivePosts } from "@/lib/store";
 
 export function generateStaticParams() {
   return caseStudies.map((c) => ({ slug: c.slug }));
@@ -51,6 +52,9 @@ export default async function CaseStudyPage({
   const { slug } = await params;
   const study = getCaseStudy(slug);
   if (!study) notFound();
+
+  // Posts/reels come from the store (admin-managed), falling back to the seed.
+  const posts = await getEffectivePosts(slug);
 
   return (
     <>
@@ -178,9 +182,9 @@ export default async function CaseStudyPage({
           ) : null}
 
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {study.posts && study.posts.length > 0
-              ? study.posts.map((post, i) => (
-                  <PostTile key={post.url} post={post} index={i} />
+            {posts.length > 0
+              ? posts.map((post, i) => (
+                  <PostTile key={`${post.url}-${i}`} post={post} index={i} />
                 ))
               : Array.from({ length: 6 }).map((_, i) => (
                   <MediaSlot key={i} index={i} label="Add post" ratio="aspect-square" />

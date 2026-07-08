@@ -2,21 +2,16 @@ import "server-only";
 import crypto from "crypto";
 
 /*
- * Auth for the local /admin content manager.
- * Dev-only: every admin route refuses to run in production, so nothing is
- * exposed on the deployed static site. A signed httpOnly cookie holds the
- * session; the password lives in .env.local (never committed).
+ * Auth for the /admin content manager.
+ * A signed httpOnly cookie holds the session; the password + secret live in
+ * environment variables (.env.local locally, Vercel env vars in production).
+ * The session token is an HMAC of the secret, so it can't be forged without it.
  */
 
 const PASSWORD = process.env.ADMIN_PASSWORD ?? "";
 const SECRET = process.env.ADMIN_SESSION_SECRET ?? "insecure-dev-secret";
 
 export const SESSION_COOKIE = "kz_admin";
-
-/** Admin routes only operate in local development. */
-export function isDev() {
-  return process.env.NODE_ENV !== "production";
-}
 
 function safeEqual(a: string, b: string) {
   const ab = Buffer.from(a);

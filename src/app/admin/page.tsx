@@ -29,9 +29,9 @@ const emptyPost = (): Post => ({
 });
 
 export default function AdminPage() {
-  const [status, setStatus] = useState<
-    "loading" | "login" | "devonly" | "ready"
-  >("loading");
+  const [status, setStatus] = useState<"loading" | "login" | "ready">(
+    "loading",
+  );
   const [studies, setStudies] = useState<Study[]>([]);
   const [selected, setSelected] = useState<string>("");
   const [draft, setDraft] = useState<Post[]>([]);
@@ -40,14 +40,19 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
+  const [storage, setStorage] = useState<{
+    posts: string;
+    images: string;
+    live: boolean;
+  } | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/posts");
     if (res.status === 401) return setStatus("login");
-    if (res.status === 403) return setStatus("devonly");
     if (!res.ok) return setStatus("login");
     const data = await res.json();
     setStudies(data.studies);
+    setStorage(data.storage ?? null);
     setStatus("ready");
     setSelected((s) => s || data.studies[0]?.slug || "");
     return data.studies as Study[];
@@ -151,22 +156,6 @@ export default function AdminPage() {
     return <Centered>Loading…</Centered>;
   }
 
-  if (status === "devonly") {
-    return (
-      <Centered>
-        <div className="max-w-md text-center">
-          <h1 className="display text-3xl text-ink">Admin is local-only</h1>
-          <p className="mt-3 text-ink-soft">
-            This content manager runs only in local development
-            (<code className="rounded bg-paper-2 px-1.5 py-0.5">npm run dev</code>).
-            It&apos;s intentionally disabled on the live site so there&apos;s no
-            public login to secure.
-          </p>
-        </div>
-      </Centered>
-    );
-  }
-
   if (status === "login") {
     return (
       <Centered>
@@ -211,11 +200,25 @@ export default function AdminPage() {
     <div className="min-h-screen bg-paper">
       {/* Top bar */}
       <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-paper/90 px-6 py-4 backdrop-blur">
-        <div>
+        <div className="flex items-center gap-3">
           <span className="display text-xl text-ink">
             Karim<span className="text-accent">.</span>
           </span>
-          <span className="ml-3 text-sm text-muted">Content manager</span>
+          <span className="hidden text-sm text-muted sm:inline">
+            Content manager
+          </span>
+          {storage ? (
+            <span
+              title={`Posts: ${storage.posts} · Images: ${storage.images}`}
+              className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                storage.live
+                  ? "bg-green-100 text-green-800"
+                  : "bg-paper-2 text-muted"
+              }`}
+            >
+              {storage.live ? "● Live" : "Local dev"}
+            </span>
+          ) : null}
         </div>
         <div className="flex items-center gap-3">
           <a href="/" className="text-sm text-ink-soft hover:text-accent">

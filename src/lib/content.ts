@@ -2,8 +2,11 @@
  * Single source of truth for all site copy.
  * Karim: edit text here and it updates everywhere. Numbers marked
  * `TODO` are placeholders — replace with real figures before launch.
+ *
+ * Case-study POSTS/REELS are managed via the /admin panel and stored separately
+ * (Vercel KV in production, src/data/posts.json locally); the arrays below are
+ * the seed/fallback. See src/lib/store.ts.
  */
-import postsOverrideData from "@/data/posts.json";
 
 export const site = {
   name: "Karim Muhammad Zaheer",
@@ -119,7 +122,7 @@ export type CaseStudy = {
   accent?: string; // optional per-study accent override
 };
 
-const caseStudiesRaw: CaseStudy[] = [
+export const caseStudies: CaseStudy[] = [
   {
     slug: "gypsy-tours",
     handle: "gypsytours.pk",
@@ -414,16 +417,6 @@ const caseStudiesRaw: CaseStudy[] = [
     ],
   },
 ];
-
-/*
- * Admin overrides: the /admin content manager (dev-only) writes edited post
- * lists to src/data/posts.json, keyed by case-study slug. When a slug is present
- * there, it replaces that study's seed posts above. Empty file = use seeds.
- */
-export const caseStudies: CaseStudy[] = caseStudiesRaw.map((c) => {
-  const ov = (postsOverrideData as Record<string, Post[]>)[c.slug];
-  return ov ? { ...c, posts: ov } : c;
-});
 
 export function getCaseStudy(slug: string) {
   return caseStudies.find((c) => c.slug === slug);

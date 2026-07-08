@@ -1,18 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { promises as fs } from "fs";
-import path from "path";
-import { isDev, isValidSession, SESSION_COOKIE } from "@/lib/admin-auth";
+import { revalidatePath } from "next/cache";
+import { isValidSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { caseStudies, type Post, type PostBucket } from "@/lib/content";
+import {
+  getAllEffectivePosts,
+  savePostsForSlug,
+  storageMode,
+} from "@/lib/store";
 
-const DATA_FILE = path.join(process.cwd(), "src", "data", "posts.json");
 const BUCKETS: PostBucket[] = ["Reel", "Community", "Conversion"];
 
-function guard(req: NextRequest) {
-  if (!isDev())
-    return NextResponse.json(
-      { error: "The admin panel is only available in local development." },
-      { status: 403 },
-    );
+function requireAuth(req: NextRequest) {
   if (!isValidSession(req.cookies.get(SESSION_COOKIE)?.value))
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
   return null;
@@ -20,18 +18,19 @@ function guard(req: NextRequest) {
 
 /** List every case study with its current (effective) posts. */
 export async function GET(req: NextRequest) {
-  const blocked = guard(req);
+  const blocked = requireAuth(req);
   if (blocked) return blocked;
 
+  const all = await getAllEffectivePosts();
   const studies = caseStudies.map((c) => ({
     slug: c.slug,
     name: c.name,
     handle: c.handle,
     industry: c.industry,
     draft: c.draft ?? false,
-    posts: c.posts ?? [],
+    posts: all[c.slug] ?? [],
   }));
-  return NextResponse.json({ studies });
+  return NextResponse.json({ studies, storage: storageMode() });
 }
 
 function sanitizePosts(input: unknown): Post[] {
@@ -54,9 +53,9 @@ function sanitizePosts(input: unknown): Post[] {
   });
 }
 
-/** Replace one study's posts and persist to src/data/posts.json. */
+/** Replace one study's posts, persist, and refresh the live page. */
 export async function PUT(req: NextRequest) {
-  const blocked = guard(req);
+  const blocked = requireAuth(req);
   if (blocked) return blocked;
 
   let body: { slug?: string; posts?: unknown };
@@ -80,14 +79,12 @@ export async function PUT(req: NextRequest) {
     );
   }
 
-  let store: Record<string, Post[]> = {};
-  try {
-    store = JSON.parse(await fs.readFile(DATA_FILE, "utf8")) || {};
-  } catch {
-    store = {};
-  }
-  store[slug] = posts;
-  await fs.writeFile(DATA_FILE, JSON.stringify(store, null, 2) + "\n", "utf8");
+  await savePostsForSlug(slug, posts);
+
+  // Make the change show up on the live site right away.
+  revalidatePath(`/work/${slug}`);
+  revalidatePath("/work");
+  revalidatePath("/");
 
   return NextResponse.json({ ok: true, slug, count: posts.length });
 }

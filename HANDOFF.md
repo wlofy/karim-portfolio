@@ -12,23 +12,39 @@ npm run dev      # opens http://localhost:3000
 
 ## Add reels & posts the easy way → the `/admin` panel
 
-Instead of editing code, you can manage each case study's reels/posts through a
-built-in admin panel — **no coding required**.
+Karim can manage each case study's reels/posts through a built-in admin panel —
+**no coding, from any device** (once the one-time cloud setup below is done):
 
-1. Run `npm run dev` (see above).
-2. Open **http://localhost:3000/admin**.
-3. Log in. The password is set in **`.env.local`** (`ADMIN_PASSWORD`) — change it
-   to whatever you like, then restart `npm run dev`.
-4. Pick a case study on the left. For each reel/post you can set the Instagram
-   URL, type (Reel / Community / Conversion), a short takeaway, a sentence of
-   context, an optional stat (e.g. "19.3K views"), and **upload a thumbnail
-   image** (drag the file into Upload).
-5. Click **Save changes**, then reload the site to see them.
-6. To publish, commit and push (the panel writes to `src/data/posts.json` and
-   drops thumbnails into `public/work/<slug>/posts/`), then redeploy.
+1. Go to **https://karimzaheer.vercel.app/admin** (or `localhost:3000/admin` locally).
+2. Log in with the admin password.
+3. Pick a case study on the left. For each reel/post: set the Instagram URL, type
+   (Reel / Community / Conversion), a short takeaway, a sentence of context, an
+   optional stat (e.g. "19.3K views"), and **upload a thumbnail image**.
+4. Click **Save changes** — it goes live on the site within seconds. No git, no
+   redeploy, no terminal.
 
-> 🔒 The admin panel only runs in local development — it is **disabled on the
-> live site**, so there's no public login to secure. It's your private editor.
+The badge in the admin header shows **● Live** when the cloud storage is
+connected, or **Local dev** when running locally on files.
+
+### One-time setup to make `/admin` work on the live site
+Done once by Saad in the Vercel dashboard (the code is already wired for it):
+
+1. **Vercel → Storage → Create Database → Upstash for Redis (KV)** → connect to
+   the `karim-portfolio` project. (Stores the reels/posts.)
+2. **Vercel → Storage → Create → Blob** → connect to the project. (Stores
+   uploaded thumbnails.)
+   *Both auto-inject their access tokens as environment variables.*
+3. **Vercel → Settings → Environment Variables** → add:
+   - `ADMIN_PASSWORD` = a strong password for Karim
+   - `ADMIN_SESSION_SECRET` = any long random string
+4. **Redeploy** (Deployments → ⋯ → Redeploy). The header badge should now read
+   **● Live**.
+
+> 🔒 The admin login is now public, so **use a strong `ADMIN_PASSWORD`.** No
+> secrets live in the code — they're all environment variables.
+>
+> 💻 To run the admin locally too, pull the same env vars with
+> `vercel env pull .env.local` (or keep local files by leaving them unset).
 
 ## Edit the words & numbers → `src/lib/content.ts`
 

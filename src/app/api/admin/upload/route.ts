@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { promises as fs } from "fs";
 import path from "path";
-import { isDev, isValidSession, SESSION_COOKIE } from "@/lib/admin-auth";
+import { isValidSession, SESSION_COOKIE } from "@/lib/admin-auth";
 import { caseStudies } from "@/lib/content";
+import { saveImage } from "@/lib/store";
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
 const ALLOWED: Record<string, string> = {
@@ -13,11 +13,6 @@ const ALLOWED: Record<string, string> = {
 };
 
 export async function POST(req: NextRequest) {
-  if (!isDev())
-    return NextResponse.json(
-      { error: "The admin panel is only available in local development." },
-      { status: 403 },
-    );
   if (!isValidSession(req.cookies.get(SESSION_COOKIE)?.value))
     return NextResponse.json({ error: "Not signed in." }, { status: 401 });
 
@@ -48,18 +43,15 @@ export async function POST(req: NextRequest) {
     );
 
   // Safe, unique filename derived from the original name.
-  const base = path
-    .parse(file.name)
-    .name.toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40) || "thumb";
+  const base =
+    path
+      .parse(file.name)
+      .name.toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "thumb";
   const filename = `${base}-${Date.now().toString(36)}.${ext}`;
 
-  const dir = path.join(process.cwd(), "public", "work", slug, "posts");
-  await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, filename), buf);
-
-  // Public URL used as post.image
-  return NextResponse.json({ ok: true, path: `/work/${slug}/posts/${filename}` });
+  const url = await saveImage(slug, filename, buf, file.type);
+  return NextResponse.json({ ok: true, path: url });
 }
