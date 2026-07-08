@@ -1,13 +1,9 @@
 /**
  * Canonical site URL used for metadata, sitemap, and robots.
  * Order of precedence:
- *   1. NEXT_PUBLIC_SITE_URL — set this in Vercel to your real domain.
- *   2. VERCEL_URL — auto-provided by Vercel for preview/prod deployments.
- *   3. the karimzaheer.com placeholder (until a real domain is connected).
+ *   1. NEXT_PUBLIC_SITE_URL — set this if you connect a custom domain later.
+ *   2. the live Vercel production URL (default below).
  */
-export const siteUrl = (() => {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL;
-  if (explicit) return explicit.replace(/\/$/, "");
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "https://karimzaheer.com";
-})();
+export const siteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://karimzaheer.vercel.app"
+).replace(/\/$/, "");
