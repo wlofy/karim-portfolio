@@ -3,10 +3,12 @@
  * Karim: edit text here and it updates everywhere. Numbers marked
  * `TODO` are placeholders — replace with real figures before launch.
  *
- * Case-study POSTS/REELS are managed via the /admin panel and stored separately
- * (Vercel KV in production, src/data/posts.json locally); the arrays below are
- * the seed/fallback. See src/lib/store.ts.
+ * Case-study CONTENT (challenge, approach, results, reels…) is editable via the
+ * /admin panel and stored as per-slug overrides in src/data/posts.json (committed
+ * to GitHub in production). The definitions below are the seed/fallback.
+ * See src/lib/store.ts.
  */
+import caseStudyOverrides from "@/data/posts.json";
 
 export const site = {
   name: "Karim Muhammad Zaheer",
@@ -122,7 +124,31 @@ export type CaseStudy = {
   accent?: string; // optional per-study accent override
 };
 
-export const caseStudies: CaseStudy[] = [
+/** The subset of case-study fields the /admin panel can edit. */
+export type CaseStudyOverride = Partial<
+  Pick<
+    CaseStudy,
+    | "summary"
+    | "industry"
+    | "roleTitle"
+    | "duration"
+    | "liveUrl"
+    | "draft"
+    | "challenge"
+    | "strategy"
+    | "results"
+    | "posts"
+  >
+>;
+
+/** Accept the legacy shape (`slug -> Post[]`) as well as the current object shape. */
+export function normalizeOverride(raw: unknown): CaseStudyOverride {
+  if (Array.isArray(raw)) return { posts: raw as Post[] };
+  if (raw && typeof raw === "object") return raw as CaseStudyOverride;
+  return {};
+}
+
+const caseStudiesSeed: CaseStudy[] = [
   {
     slug: "gypsy-tours",
     handle: "gypsytours.pk",
@@ -417,6 +443,17 @@ export const caseStudies: CaseStudy[] = [
     ],
   },
 ];
+
+/**
+ * The live case studies: seed definitions with any /admin edits applied on top.
+ * The overrides are a build-time snapshot (updated on redeploy after a save).
+ */
+export const caseStudies: CaseStudy[] = caseStudiesSeed.map((seed) => {
+  const ov = normalizeOverride(
+    (caseStudyOverrides as Record<string, unknown>)[seed.slug],
+  );
+  return { ...seed, ...ov };
+});
 
 export function getCaseStudy(slug: string) {
   return caseStudies.find((c) => c.slug === slug);

@@ -11,7 +11,6 @@ import { ResultStat } from "@/components/stats";
 import { PostTile, MediaSlot } from "@/components/media";
 import { CtaBand } from "@/components/cta-band";
 import { caseStudies, getCaseStudy, ctas } from "@/lib/content";
-import { getEffectivePosts } from "@/lib/store";
 
 export function generateStaticParams() {
   return caseStudies.map((c) => ({ slug: c.slug }));
@@ -53,8 +52,9 @@ export default async function CaseStudyPage({
   const study = getCaseStudy(slug);
   if (!study) notFound();
 
-  // Posts/reels come from the store (admin-managed), falling back to the seed.
-  const posts = await getEffectivePosts(slug);
+  // All content (challenge, strategy, results, reels) is admin-editable and
+  // already merged into `study` from the store snapshot.
+  const posts = study.posts ?? [];
 
   return (
     <>

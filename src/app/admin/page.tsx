@@ -11,12 +11,20 @@ type Post = {
   stat?: string;
   image?: string;
 };
+type Result = { value: string; label: string };
 type Study = {
   slug: string;
-  name: string;
-  handle: string;
+  name: string; // read-only identity
+  handle: string; // read-only
+  summary: string;
   industry: string;
+  roleTitle: string;
+  duration: string;
+  liveUrl: string;
   draft: boolean;
+  challenge: string;
+  strategy: string[];
+  results: Result[];
   posts: Post[];
 };
 
@@ -28,10 +36,7 @@ const emptyPost = (): Post => ({
   context: "",
 });
 
-/**
- * Shrink big images in the browser before upload so they never hit the
- * server's size limit. Animated GIFs and already-small files pass through.
- */
+/** Shrink big images in the browser before upload so they never hit the size limit. */
 async function prepareImage(file: File): Promise<File> {
   if (file.type === "image/gif" || file.size < 1_500_000) return file;
   try {
@@ -50,21 +55,20 @@ async function prepareImage(file: File): Promise<File> {
       canvas.toBlob(res, "image/jpeg", 0.85),
     );
     if (!blob || blob.size >= file.size) return file;
-    const name = file.name.replace(/\.\w+$/, "") + ".jpg";
-    return new File([blob], name, { type: "image/jpeg" });
+    return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", {
+      type: "image/jpeg",
+    });
   } catch {
     return file;
   }
 }
 
 export default function AdminPage() {
-  const [status, setStatus] = useState<"loading" | "login" | "ready">(
-    "loading",
-  );
+  const [status, setStatus] = useState<"loading" | "login" | "ready">("loading");
   const [studies, setStudies] = useState<Study[]>([]);
   const [selected, setSelected] = useState<string>("");
-  const [draft, setDraft] = useState<Post[]>([]);
-  const [savedSnapshot, setSavedSnapshot] = useState<string>("[]");
+  const [form, setForm] = useState<Study | null>(null);
+  const [savedSnapshot, setSavedSnapshot] = useState<string>("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,7 +77,6 @@ export default function AdminPage() {
     backend: string;
     live: boolean;
   } | null>(null);
-  // Immediate preview URLs for freshly-uploaded images (keyed by stored path).
   const [previews, setPreviews] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
@@ -92,16 +95,16 @@ export default function AdminPage() {
     load();
   }, [load]);
 
-  // Load a study's posts into the editable draft when selection changes.
+  // Load the selected study into the editable form.
   useEffect(() => {
     if (!selected) return;
     const study = studies.find((s) => s.slug === selected);
-    const posts = study?.posts ?? [];
-    setDraft(structuredClone(posts));
-    setSavedSnapshot(JSON.stringify(posts));
+    if (!study) return;
+    setForm(structuredClone(study));
+    setSavedSnapshot(JSON.stringify(study));
   }, [selected, studies]);
 
-  const dirty = JSON.stringify(draft) !== savedSnapshot;
+  const dirty = form ? JSON.stringify(form) !== savedSnapshot : false;
 
   async function doLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -127,21 +130,61 @@ export default function AdminPage() {
     setStatus("login");
   }
 
-  function patchPost(i: number, patch: Partial<Post>) {
-    setDraft((d) => d.map((p, idx) => (idx === i ? { ...p, ...patch } : p)));
-  }
-  function removePost(i: number) {
-    setDraft((d) => d.filter((_, idx) => idx !== i));
-  }
-  function movePost(i: number, dir: -1 | 1) {
-    setDraft((d) => {
+  /* ---- form mutators ---- */
+  const patch = (p: Partial<Study>) => setForm((f) => (f ? { ...f, ...p } : f));
+
+  const setStrategy = (i: number, v: string) =>
+    setForm((f) =>
+      f ? { ...f, strategy: f.strategy.map((s, idx) => (idx === i ? v : s)) } : f,
+    );
+  const addStrategy = () =>
+    setForm((f) => (f ? { ...f, strategy: [...f.strategy, ""] } : f));
+  const removeStrategy = (i: number) =>
+    setForm((f) =>
+      f ? { ...f, strategy: f.strategy.filter((_, idx) => idx !== i) } : f,
+    );
+
+  const setResult = (i: number, p: Partial<Result>) =>
+    setForm((f) =>
+      f
+        ? {
+            ...f,
+            results: f.results.map((r, idx) =>
+              idx === i ? { ...r, ...p } : r,
+            ),
+          }
+        : f,
+    );
+  const addResult = () =>
+    setForm((f) =>
+      f ? { ...f, results: [...f.results, { value: "", label: "" }] } : f,
+    );
+  const removeResult = (i: number) =>
+    setForm((f) =>
+      f ? { ...f, results: f.results.filter((_, idx) => idx !== i) } : f,
+    );
+
+  const patchPost = (i: number, p: Partial<Post>) =>
+    setForm((f) =>
+      f
+        ? { ...f, posts: f.posts.map((x, idx) => (idx === i ? { ...x, ...p } : x)) }
+        : f,
+    );
+  const addPost = () =>
+    setForm((f) => (f ? { ...f, posts: [...f.posts, emptyPost()] } : f));
+  const removePost = (i: number) =>
+    setForm((f) =>
+      f ? { ...f, posts: f.posts.filter((_, idx) => idx !== i) } : f,
+    );
+  const movePost = (i: number, dir: -1 | 1) =>
+    setForm((f) => {
+      if (!f) return f;
       const j = i + dir;
-      if (j < 0 || j >= d.length) return d;
-      const copy = [...d];
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-      return copy;
+      if (j < 0 || j >= f.posts.length) return f;
+      const posts = [...f.posts];
+      [posts[i], posts[j]] = [posts[j], posts[i]];
+      return { ...f, posts };
     });
-  }
 
   async function uploadImage(i: number, file: File) {
     setBusy(true);
@@ -149,9 +192,7 @@ export default function AdminPage() {
     const prepared = await prepareImage(file);
     if (prepared.size > 4_000_000) {
       setBusy(false);
-      return setError(
-        "That image is very large. Please use one under about 4 MB.",
-      );
+      return setError("That image is very large. Please use one under about 4 MB.");
     }
     const fd = new FormData();
     fd.append("slug", selected);
@@ -166,33 +207,36 @@ export default function AdminPage() {
   }
 
   async function save() {
+    if (!form) return;
     setBusy(true);
     setError("");
     const res = await fetch("/api/admin/posts", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: selected, posts: draft }),
+      body: JSON.stringify({ ...form, slug: selected }),
     });
     setBusy(false);
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return setError(d.error || "Save failed.");
-    setSavedSnapshot(JSON.stringify(draft));
+    setSavedSnapshot(JSON.stringify(form));
     setStudies((prev) =>
-      prev.map((s) => (s.slug === selected ? { ...s, posts: draft } : s)),
+      prev.map((s) => (s.slug === selected ? { ...form } : s)),
     );
-    flash(`Saved ${d.count} post${d.count === 1 ? "" : "s"} — reload the site to see it`);
+    flash(
+      storage?.live
+        ? "Saved — live in ~1–2 min (redeploying)"
+        : "Saved — reload the site to see it",
+    );
   }
 
   function flash(msg: string) {
     setToast(msg);
-    setTimeout(() => setToast(""), 3500);
+    setTimeout(() => setToast(""), 4000);
   }
 
   /* ---------- Screens ---------- */
 
-  if (status === "loading") {
-    return <Centered>Loading…</Centered>;
-  }
+  if (status === "loading") return <Centered>Loading…</Centered>;
 
   if (status === "login") {
     return (
@@ -214,9 +258,7 @@ export default function AdminPage() {
               placeholder="••••••••"
             />
           </label>
-          {error ? (
-            <p className="mt-3 text-sm text-accent">{error}</p>
-          ) : null}
+          {error ? <p className="mt-3 text-sm text-accent">{error}</p> : null}
           <button
             type="submit"
             disabled={busy}
@@ -224,15 +266,10 @@ export default function AdminPage() {
           >
             {busy ? "Signing in…" : "Sign in"}
           </button>
-          <p className="mt-4 text-xs text-muted">
-            Set the password in <code>.env.local</code> (ADMIN_PASSWORD).
-          </p>
         </form>
       </Centered>
     );
   }
-
-  const study = studies.find((s) => s.slug === selected);
 
   return (
     <div className="min-h-screen bg-paper">
@@ -306,14 +343,14 @@ export default function AdminPage() {
 
         {/* Editor */}
         <main>
-          {study ? (
+          {form ? (
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h1 className="display text-3xl text-ink">{study.name}</h1>
+                  <h1 className="display text-3xl text-ink">{form.name}</h1>
                   <p className="mt-1 text-sm text-muted">
-                    {study.handle} · {draft.length} post
-                    {draft.length === 1 ? "" : "s"}
+                    {form.handle} · {form.posts.length} reel
+                    {form.posts.length === 1 ? "" : "s"}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -338,29 +375,179 @@ export default function AdminPage() {
                 </p>
               ) : null}
 
-              <div className="mt-6 space-y-5">
-                {draft.map((post, i) => (
-                  <PostEditor
-                    key={i}
-                    post={post}
-                    index={i}
-                    total={draft.length}
-                    busy={busy}
-                    previewSrc={post.image ? previews[post.image] : undefined}
-                    onChange={(patch) => patchPost(i, patch)}
-                    onRemove={() => removePost(i)}
-                    onMove={(dir) => movePost(i, dir)}
-                    onUpload={(file) => uploadImage(i, file)}
-                  />
-                ))}
-              </div>
+              {/* ---- Details ---- */}
+              <section className="mt-6 rounded-2xl border border-line bg-paper p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-ink">Details</h2>
+                  <label className="flex items-center gap-2 text-xs text-ink-soft">
+                    <input
+                      type="checkbox"
+                      checked={form.draft}
+                      onChange={(e) => patch({ draft: e.target.checked })}
+                    />
+                    Show as “in progress”
+                  </label>
+                </div>
 
-              <button
-                onClick={() => setDraft((d) => [...d, emptyPost()])}
-                className="mt-6 w-full rounded-2xl border border-dashed border-line py-4 text-sm font-medium text-ink-soft transition-colors hover:border-accent hover:text-accent"
-              >
-                + Add reel / post
-              </button>
+                <div className="mt-4 space-y-3">
+                  <Textarea
+                    label="Summary (one line, shown on cards)"
+                    value={form.summary}
+                    onChange={(v) => patch({ summary: v })}
+                    rows={2}
+                  />
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field
+                      label="Industry"
+                      value={form.industry}
+                      onChange={(v) => patch({ industry: v })}
+                    />
+                    <Field
+                      label="Role"
+                      value={form.roleTitle}
+                      onChange={(v) => patch({ roleTitle: v })}
+                    />
+                    <Field
+                      label="Duration"
+                      value={form.duration}
+                      onChange={(v) => patch({ duration: v })}
+                    />
+                  </div>
+                  <Field
+                    label="Live URL (Instagram / website)"
+                    value={form.liveUrl}
+                    onChange={(v) => patch({ liveUrl: v })}
+                    placeholder="https://…"
+                  />
+                </div>
+              </section>
+
+              {/* ---- The challenge ---- */}
+              <section className="mt-5 rounded-2xl border border-line bg-paper p-5">
+                <h2 className="text-sm font-semibold text-ink">The challenge</h2>
+                <div className="mt-3">
+                  <Textarea
+                    label="2–3 sentences on the starting point"
+                    value={form.challenge}
+                    onChange={(v) => patch({ challenge: v })}
+                    rows={3}
+                  />
+                </div>
+              </section>
+
+              {/* ---- The approach ---- */}
+              <section className="mt-5 rounded-2xl border border-line bg-paper p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-ink">
+                    The approach / strategy
+                  </h2>
+                  <button
+                    onClick={addStrategy}
+                    className="text-xs font-medium text-accent hover:underline"
+                  >
+                    + Add point
+                  </button>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {form.strategy.map((s, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <span className="font-mono text-xs text-accent">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <input
+                        value={s}
+                        onChange={(e) => setStrategy(i, e.target.value)}
+                        placeholder="A bullet describing what you did…"
+                        className="flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+                      />
+                      <button
+                        onClick={() => removeStrategy(i)}
+                        className="rounded p-1 text-muted hover:text-accent"
+                        aria-label="Remove point"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  {form.strategy.length === 0 ? (
+                    <p className="text-xs text-muted">
+                      No points yet — add a few bullets.
+                    </p>
+                  ) : null}
+                </div>
+              </section>
+
+              {/* ---- The results ---- */}
+              <section className="mt-5 rounded-2xl border border-line bg-paper p-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-ink">The results</h2>
+                  <button
+                    onClick={addResult}
+                    className="text-xs font-medium text-accent hover:underline"
+                  >
+                    + Add result
+                  </button>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {form.results.map((r, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <input
+                        value={r.value}
+                        onChange={(e) => setResult(i, { value: e.target.value })}
+                        placeholder="30+"
+                        className="w-24 shrink-0 rounded-lg border border-line bg-paper px-3 py-2 text-sm font-medium text-ink outline-none focus:border-accent"
+                      />
+                      <input
+                        value={r.label}
+                        onChange={(e) => setResult(i, { label: e.target.value })}
+                        placeholder="group tours booked"
+                        className="flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+                      />
+                      <button
+                        onClick={() => removeResult(i)}
+                        className="rounded p-1 text-muted hover:text-accent"
+                        aria-label="Remove result"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                  {form.results.length === 0 ? (
+                    <p className="text-xs text-muted">
+                      No results yet — add a big number + what it measures.
+                    </p>
+                  ) : null}
+                </div>
+              </section>
+
+              {/* ---- Reels ---- */}
+              <section className="mt-5">
+                <h2 className="mb-3 text-sm font-semibold text-ink">
+                  Reels &amp; posts
+                </h2>
+                <div className="space-y-5">
+                  {form.posts.map((post, i) => (
+                    <PostEditor
+                      key={i}
+                      post={post}
+                      index={i}
+                      total={form.posts.length}
+                      busy={busy}
+                      previewSrc={post.image ? previews[post.image] : undefined}
+                      onChange={(p) => patchPost(i, p)}
+                      onRemove={() => removePost(i)}
+                      onMove={(dir) => movePost(i, dir)}
+                      onUpload={(file) => uploadImage(i, file)}
+                    />
+                  ))}
+                </div>
+                <button
+                  onClick={addPost}
+                  className="mt-5 w-full rounded-2xl border border-dashed border-line py-4 text-sm font-medium text-ink-soft transition-colors hover:border-accent hover:text-accent"
+                >
+                  + Add reel / post
+                </button>
+              </section>
             </>
           ) : null}
         </main>
@@ -405,11 +592,7 @@ function PostEditor({
           <div className="relative aspect-square overflow-hidden rounded-xl border border-line bg-paper-2">
             {thumb ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={thumb}
-                alt=""
-                className="h-full w-full object-cover"
-              />
+              <img src={thumb} alt="" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-muted">
                 No image
@@ -448,9 +631,7 @@ function PostEditor({
             </span>
             <select
               value={post.bucket}
-              onChange={(e) =>
-                onChange({ bucket: e.target.value as Bucket })
-              }
+              onChange={(e) => onChange({ bucket: e.target.value as Bucket })}
               className="rounded-lg border border-line bg-paper px-2 py-1 text-sm text-ink outline-none focus:border-accent"
             >
               {BUCKETS.map((b) => (
@@ -535,6 +716,30 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className="mt-1 w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+      />
+    </label>
+  );
+}
+
+function Textarea({
+  label,
+  value,
+  onChange,
+  rows = 3,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  rows?: number;
+}) {
+  return (
+    <label className="block text-xs font-medium text-muted">
+      {label}
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        rows={rows}
+        className="mt-1 w-full resize-y rounded-lg border border-line bg-paper px-3 py-2 text-sm leading-relaxed text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
       />
     </label>
   );

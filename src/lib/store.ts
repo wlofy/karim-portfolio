@@ -1,23 +1,21 @@
 import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
-import { caseStudies, type Post } from "./content";
-import bundledOverrides from "@/data/posts.json";
+import { normalizeOverride, type CaseStudyOverride } from "./content";
 
 /*
- * Storage for admin-managed posts + thumbnails.
+ * Storage for admin-managed case-study content (challenge, approach, results,
+ * reels, thumbnails).
  *
- * Production (Vercel): commits changes straight to the GitHub repo via the REST
- *   API — which triggers an auto-redeploy. No database, no blob storage, no cost.
- * Local development: reads/writes the files directly (src/data/posts.json and
- *   public/work/<slug>/posts/).
+ * Production (Vercel): commits changes to the GitHub repo via the REST API —
+ *   which triggers an auto-redeploy. No database, no blob storage, no cost.
+ * Local development: reads/writes the files directly.
  *
- * The backend is chosen from env vars: set GITHUB_TOKEN in production, leave it
- * unset locally. Public pages always read the bundled snapshot of posts.json
- * (fast, no network); the admin reads/writes the live repo.
+ * Backend is chosen from env vars: set GITHUB_TOKEN in production, leave it unset
+ * locally. Overrides are keyed by case-study slug in src/data/posts.json.
  */
 
-type Store = Record<string, Post[]>;
+type Store = Record<string, CaseStudyOverride>;
 
 const GH_TOKEN = process.env.GITHUB_TOKEN;
 const GH_REPO = process.env.GITHUB_REPO || "wlofy/karim-portfolio";
@@ -35,19 +33,6 @@ export function storageMode() {
   };
 }
 
-function seedPosts(slug: string): Post[] {
-  return caseStudies.find((c) => c.slug === slug)?.posts ?? [];
-}
-
-/* ---------------- public read (bundled snapshot, no network) ---------------- */
-
-export async function getEffectivePosts(slug: string): Promise<Post[]> {
-  const store = bundledOverrides as Store;
-  return store[slug] ?? seedPosts(slug);
-}
-
-/* ---------------- admin backend ---------------- */
-
 function ghHeaders() {
   return {
     Authorization: `Bearer ${GH_TOKEN}`,
@@ -56,48 +41,45 @@ function ghHeaders() {
   };
 }
 
-/** Read the live overrides (+ file SHA, needed for GitHub writes). */
-async function readOverrides(): Promise<{ store: Store; sha?: string }> {
+/** Read the raw overrides file (+ SHA, needed for GitHub writes). */
+async function readRaw(): Promise<{ raw: Record<string, unknown>; sha?: string }> {
   if (useGitHub) {
     const res = await fetch(
       `${GH_API}/repos/${GH_REPO}/contents/${DATA_REPO_PATH}?ref=${GH_BRANCH}`,
       { headers: ghHeaders(), cache: "no-store" },
     );
-    if (res.status === 404) return { store: {} };
+    if (res.status === 404) return { raw: {} };
     if (!res.ok) throw new Error(`GitHub read failed (${res.status})`);
     const json = (await res.json()) as { content: string; sha: string };
     const text = Buffer.from(json.content, "base64").toString("utf8");
-    return { store: (JSON.parse(text || "{}") as Store) || {}, sha: json.sha };
+    return { raw: JSON.parse(text || "{}") || {}, sha: json.sha };
   }
   try {
-    return { store: (JSON.parse(await fs.readFile(DATA_FILE, "utf8")) as Store) || {} };
+    return { raw: JSON.parse(await fs.readFile(DATA_FILE, "utf8")) || {} };
   } catch {
-    return { store: {} };
+    return { raw: {} };
   }
 }
 
-/** Every study's effective posts (overrides merged over seeds) for the admin. */
-export async function getAllEffectivePosts(): Promise<Store> {
-  const { store } = await readOverrides();
-  const out: Store = {};
-  for (const c of caseStudies) out[c.slug] = store[c.slug] ?? c.posts ?? [];
-  return out;
+/** Live per-slug overrides (normalized to the current object shape). */
+export async function readOverrides(): Promise<{ store: Store; sha?: string }> {
+  const { raw, sha } = await readRaw();
+  const store: Store = {};
+  for (const key of Object.keys(raw)) store[key] = normalizeOverride(raw[key]);
+  return { store, sha };
 }
 
-/** Persist one study's posts (commits to GitHub in prod, writes file in dev). */
-export async function savePostsForSlug(slug: string, posts: Post[]): Promise<void> {
-  const { store, sha } = await readOverrides();
-  store[slug] = posts;
+async function writeStore(store: Store): Promise<void> {
   const content = JSON.stringify(store, null, 2) + "\n";
-
   if (useGitHub) {
+    const { sha } = await readRaw();
     const res = await fetch(
       `${GH_API}/repos/${GH_REPO}/contents/${DATA_REPO_PATH}`,
       {
         method: "PUT",
         headers: { ...ghHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: `admin: update ${slug} reels/posts`,
+          message: "admin: update case-study content",
           content: Buffer.from(content, "utf8").toString("base64"),
           branch: GH_BRANCH,
           ...(sha ? { sha } : {}),
@@ -109,6 +91,16 @@ export async function savePostsForSlug(slug: string, posts: Post[]): Promise<voi
     return;
   }
   await fs.writeFile(DATA_FILE, content, "utf8");
+}
+
+/** Save one study's override (all editable fields + reels). */
+export async function saveOverrideForSlug(
+  slug: string,
+  override: CaseStudyOverride,
+): Promise<void> {
+  const { store } = await readOverrides();
+  store[slug] = override;
+  await writeStore(store);
 }
 
 /**
