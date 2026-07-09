@@ -28,6 +28,35 @@ const emptyPost = (): Post => ({
   context: "",
 });
 
+/**
+ * Shrink big images in the browser before upload so they never hit the
+ * server's size limit. Animated GIFs and already-small files pass through.
+ */
+async function prepareImage(file: File): Promise<File> {
+  if (file.type === "image/gif" || file.size < 1_500_000) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDim = 1600;
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const w = Math.round(bitmap.width * scale);
+    const h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((res) =>
+      canvas.toBlob(res, "image/jpeg", 0.85),
+    );
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\.\w+$/, "") + ".jpg";
+    return new File([blob], name, { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
 export default function AdminPage() {
   const [status, setStatus] = useState<"loading" | "login" | "ready">(
     "loading",
@@ -117,9 +146,16 @@ export default function AdminPage() {
   async function uploadImage(i: number, file: File) {
     setBusy(true);
     setError("");
+    const prepared = await prepareImage(file);
+    if (prepared.size > 4_000_000) {
+      setBusy(false);
+      return setError(
+        "That image is very large. Please use one under about 4 MB.",
+      );
+    }
     const fd = new FormData();
     fd.append("slug", selected);
-    fd.append("file", file);
+    fd.append("file", prepared);
     const res = await fetch("/api/admin/upload", { method: "POST", body: fd });
     setBusy(false);
     const d = await res.json().catch(() => ({}));
