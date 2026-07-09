@@ -52,6 +52,6 @@ export async function POST(req: NextRequest) {
       .slice(0, 40) || "thumb";
   const filename = `${base}-${Date.now().toString(36)}.${ext}`;
 
-  const url = await saveImage(slug, filename, buf, file.type);
-  return NextResponse.json({ ok: true, path: url });
+  const { path: url, preview } = await saveImage(slug, filename, buf);
+  return NextResponse.json({ ok: true, path: url, preview });
 }

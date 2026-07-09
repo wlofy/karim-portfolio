@@ -1,1 +1,64 @@
-{}
+{
+  "gypsy-tours": [
+    {
+      "url": "https://www.instagram.com/p/DGqRSv-tnr1/",
+      "bucket": "Reel",
+      "takeaway": "Scroll-stopping destination reel",
+      "context": "Short-form video built to travel-trend timing and designed for shares and saves."
+    },
+    {
+      "url": "https://www.instagram.com/p/DHqTr9giepY/",
+      "bucket": "Reel",
+      "takeaway": "On-the-ground tour footage",
+      "context": "Real-time footage from an active tour, turned around into a high-reach reel."
+    },
+    {
+      "url": "https://www.instagram.com/p/DHs7iPciv56/",
+      "bucket": "Reel",
+      "takeaway": "Seasonal trend, native format",
+      "context": "Rode a seasonal travel moment with a format built for the platform's algorithm."
+    },
+    {
+      "url": "https://www.instagram.com/p/DH8gFFpsvYE/",
+      "bucket": "Reel",
+      "takeaway": "Destination hook, high retention",
+      "context": "Opened on the payoff shot to hold viewers through the full clip."
+    },
+    {
+      "url": "https://www.instagram.com/p/DH6Q7KRzsOp/",
+      "bucket": "Community",
+      "takeaway": "Audience-first storytelling",
+      "context": "Built for comments and saves — the community-building side of the calendar."
+    },
+    {
+      "url": "https://www.instagram.com/p/DBwQTP2pFAN/",
+      "bucket": "Community",
+      "takeaway": "Behind-the-scenes trust",
+      "context": "Behind-the-scenes content that made the brand feel human and reachable."
+    },
+    {
+      "url": "https://www.instagram.com/p/DBYylPwPCM5/",
+      "bucket": "Community",
+      "takeaway": "Inquiry-driving engagement",
+      "context": "Engagement post that turned passive followers into active inquiries."
+    },
+    {
+      "url": "https://www.instagram.com/p/DDMauYUo5DG/",
+      "bucket": "Conversion",
+      "takeaway": "Booking-push campaign",
+      "context": "Tied directly to a tour offer during a live booking window."
+    },
+    {
+      "url": "https://www.instagram.com/p/CxqUCgpstcZ/",
+      "bucket": "Conversion",
+      "takeaway": "Group-tour conversion",
+      "context": "Positioned a group tour with a clear call-to-book for a specific departure."
+    },
+    {
+      "url": "https://www.instagram.com/p/CuUoDnNgijW/",
+      "bucket": "Conversion",
+      "takeaway": "Offer-led carousel",
+      "context": "Carousel that walked prospects from interest to inquiry to booking."
+    }
+  ]
+}

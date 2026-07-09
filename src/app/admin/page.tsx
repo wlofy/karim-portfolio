@@ -41,10 +41,11 @@ export default function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [storage, setStorage] = useState<{
-    posts: string;
-    images: string;
+    backend: string;
     live: boolean;
   } | null>(null);
+  // Immediate preview URLs for freshly-uploaded images (keyed by stored path).
+  const [previews, setPreviews] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/posts");
@@ -124,7 +125,8 @@ export default function AdminPage() {
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return setError(d.error || "Upload failed.");
     patchPost(i, { image: d.path });
-    flash("Image uploaded");
+    if (d.preview) setPreviews((p) => ({ ...p, [d.path]: d.preview }));
+    flash("Image uploaded — Save to publish");
   }
 
   async function save() {
@@ -209,7 +211,7 @@ export default function AdminPage() {
           </span>
           {storage ? (
             <span
-              title={`Posts: ${storage.posts} · Images: ${storage.images}`}
+              title={`Storage: ${storage.backend}`}
               className={`rounded-full px-2.5 py-1 text-xs font-medium ${
                 storage.live
                   ? "bg-green-100 text-green-800"
@@ -308,6 +310,7 @@ export default function AdminPage() {
                     index={i}
                     total={draft.length}
                     busy={busy}
+                    previewSrc={post.image ? previews[post.image] : undefined}
                     onChange={(patch) => patchPost(i, patch)}
                     onRemove={() => removePost(i)}
                     onMove={(dir) => movePost(i, dir)}
@@ -341,6 +344,7 @@ function PostEditor({
   index,
   total,
   busy,
+  previewSrc,
   onChange,
   onRemove,
   onMove,
@@ -350,21 +354,23 @@ function PostEditor({
   index: number;
   total: number;
   busy: boolean;
+  previewSrc?: string;
   onChange: (patch: Partial<Post>) => void;
   onRemove: () => void;
   onMove: (dir: -1 | 1) => void;
   onUpload: (file: File) => void;
 }) {
+  const thumb = previewSrc ?? post.image;
   return (
     <div className="rounded-2xl border border-line bg-paper p-5">
       <div className="flex gap-5">
         {/* Thumbnail */}
         <div className="w-28 shrink-0">
           <div className="relative aspect-square overflow-hidden rounded-xl border border-line bg-paper-2">
-            {post.image ? (
+            {thumb ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={post.image}
+                src={thumb}
                 alt=""
                 className="h-full w-full object-cover"
               />

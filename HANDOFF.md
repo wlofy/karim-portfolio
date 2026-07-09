@@ -23,28 +23,30 @@ Karim can manage each case study's reels/posts through a built-in admin panel �
 4. Click **Save changes** — it goes live on the site within seconds. No git, no
    redeploy, no terminal.
 
-The badge in the admin header shows **● Live** when the cloud storage is
-connected, or **Local dev** when running locally on files.
+When Karim saves, the change is **committed to the GitHub repo**, which triggers
+an automatic redeploy — so it's live in ~1–2 minutes. No database, no paid
+services: just the free GitHub repo + Vercel hosting. The header badge shows
+**● Live** when this is connected, or **Local dev** when running on local files.
 
 ### One-time setup to make `/admin` work on the live site
-Done once by Saad in the Vercel dashboard (the code is already wired for it):
+Done once by Saad — **no cost, no card, no database:**
 
-1. **Vercel → Storage → Create Database → Upstash for Redis (KV)** → connect to
-   the `karim-portfolio` project. (Stores the reels/posts.)
-2. **Vercel → Storage → Create → Blob** → connect to the project. (Stores
-   uploaded thumbnails.)
-   *Both auto-inject their access tokens as environment variables.*
-3. **Vercel → Settings → Environment Variables** → add:
+1. **Create a GitHub token:** GitHub → Settings → Developer settings →
+   **Fine-grained personal access tokens** → Generate new token.
+   - Repository access: **Only select repositories → `karim-portfolio`**
+   - Permissions → Repository permissions → **Contents: Read and write**
+   - Generate, and copy the token (`github_pat_…`).
+2. **Vercel → the project → Settings → Environment Variables** → add:
+   - `GITHUB_TOKEN` = the token from step 1
    - `ADMIN_PASSWORD` = a strong password for Karim
    - `ADMIN_SESSION_SECRET` = any long random string
-4. **Redeploy** (Deployments → ⋯ → Redeploy). The header badge should now read
-   **● Live**.
+3. **Redeploy** (Deployments → ⋯ → Redeploy). The admin badge should read **● Live**.
 
 > 🔒 The admin login is now public, so **use a strong `ADMIN_PASSWORD`.** No
-> secrets live in the code — they're all environment variables.
+> secrets live in the code — they're all environment variables. The token is
+> scoped to only this repo's contents.
 >
-> 💻 To run the admin locally too, pull the same env vars with
-> `vercel env pull .env.local` (or keep local files by leaving them unset).
+> 💻 Locally, leave `GITHUB_TOKEN` unset and the admin just edits files directly.
 
 ## Edit the words & numbers → `src/lib/content.ts`
 
