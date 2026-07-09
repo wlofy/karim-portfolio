@@ -17,11 +17,16 @@ Karim can manage each case study's reels/posts through a built-in admin panel �
 
 1. Go to **https://karimzaheer.vercel.app/admin** (or `localhost:3000/admin` locally).
 2. Log in with the admin password.
-3. Pick a case study on the left. For each reel/post: set the Instagram URL, type
-   (Reel / Community / Conversion), a short takeaway, a sentence of context, an
-   optional stat (e.g. "19.3K views"), and **upload a thumbnail image**.
-4. Click **Save changes** — it goes live on the site within seconds. No git, no
-   redeploy, no terminal.
+3. Pick a case study on the left. You can edit its whole Work page:
+   - **Details** — summary, industry, role, duration, live URL, and an
+     "in progress" toggle (turn it off once a case study is finished).
+   - **The challenge**, **the approach** (bullet points), and **the results**
+     (a big number + what it measures) — this is how you fill in the case
+     studies that still say "TODO" (Gule Jahaan results, Tekna Store).
+   - **Reels & posts** — Instagram URL, type, takeaway, context, optional stat,
+     and a **thumbnail image** upload.
+4. Click **Save changes** — it's live on the site in ~1–2 minutes (a redeploy).
+   No git, no terminal.
 
 When Karim saves, the change is **committed to the GitHub repo**, which triggers
 an automatic redeploy — so it's live in ~1–2 minutes. No database, no paid
