@@ -1,4 +1,3 @@
-import Link from "next/link";
 import Image from "next/image";
 import { Container } from "@/components/container";
 import { Eyebrow, SectionHeading, ButtonLink, ArrowLink } from "@/components/ui";
@@ -28,6 +27,10 @@ export default function Home() {
         />
         <Container className="relative">
           <div className="rise">
+            <p className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-paper-2/60 px-4 py-1.5 text-sm text-ink-soft">
+              <span aria-hidden className="h-2 w-2 rounded-full bg-accent" />
+              {hero.availability}
+            </p>
             <Eyebrow>{hero.eyebrow}</Eyebrow>
             <h1 className="display mt-6 text-5xl leading-[0.95] text-ink sm:text-7xl md:text-8xl">
               {hero.headline.map((line, i) => (
@@ -44,7 +47,10 @@ export default function Home() {
               {hero.sub}
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-4">
-              <ButtonLink href={hero.primaryCta.href}>
+              <ButtonLink
+                href={hero.primaryCta.href}
+                external={hero.primaryCta.external}
+              >
                 {hero.primaryCta.label}
               </ButtonLink>
               <ArrowLink href={hero.secondaryCta.href}>
@@ -135,42 +141,29 @@ export default function Home() {
         <Container>
           <div className="grid gap-10 md:grid-cols-[0.9fr_1.1fr] md:gap-16">
             <div>
-              <Eyebrow>What I do</Eyebrow>
+              <Eyebrow>How I lead</Eyebrow>
               <SectionHeading className="mt-3">
-                A full content engine — strategy through execution.
+                The systems behind creative work that actually ships.
               </SectionHeading>
               <p className="mt-6 max-w-md text-ink-soft">
-                Six ways I help brands turn scattered posting into a system that
-                compounds.
+                Seven areas I lead — from the SOPs behind the content calendar to
+                the reporting that closes the loop.
               </p>
               <div className="mt-8">
                 <ButtonLink href="/services" variant="secondary">
-                  See all services
+                  See how I work
                 </ButtonLink>
               </div>
             </div>
             <ul className="divide-y divide-line border-t border-line">
               {services.map((service, i) => (
-                <li key={service.title} className="group py-5">
-                  <Link
-                    href="/services"
-                    className="flex items-baseline gap-4"
-                  >
-                    <span className="font-mono text-sm text-accent">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <span className="flex-1">
-                      <span className="text-lg font-medium text-ink group-hover:text-accent transition-colors">
-                        {service.title}
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden
-                      className="text-muted transition-all group-hover:translate-x-1 group-hover:text-accent"
-                    >
-                      →
-                    </span>
-                  </Link>
+                <li key={service.title} className="flex items-baseline gap-4 py-5">
+                  <span className="font-mono text-sm text-accent">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span className="text-lg font-medium text-ink">
+                    {service.title}
+                  </span>
                 </li>
               ))}
             </ul>

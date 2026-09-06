@@ -65,7 +65,7 @@ export function SiteFooter() {
                   rel="noopener noreferrer"
                   className="text-ink-soft hover:text-accent transition-colors"
                 >
-                  Instagram
+                  {site.instagramLabel}
                 </a>
               </li>
             </ul>

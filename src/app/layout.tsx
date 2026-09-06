@@ -26,24 +26,26 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
     default:
-      "Karim Muhammad Zaheer — Social Media Strategist & Digital Marketing Lead",
+      "Karim Muhammad Zaheer — Content Operations & Creative Project Leader",
     template: "%s — Karim Muhammad Zaheer",
   },
   description:
-    "Digital Marketing Lead & Social Media Strategist helping brands across the US, UK, Europe, and the Middle East turn content into community — and community into revenue. 5+ years, 300+ clients.",
+    "Content Operations and Creative Project leader with 5+ years directing cross-functional creative teams, multi-channel content pipelines, and remote/async delivery workflows for 300+ clients across the US, UK, and Europe. Open to full-time remote roles.",
   keywords: [
-    "social media strategist",
-    "digital marketing lead",
-    "content strategy",
-    "growth marketing",
-    "community building",
+    "content operations",
+    "creative project management",
+    "cross-functional team leadership",
+    "remote operations",
+    "SOP development",
+    "CRM pipeline management",
+    "async workflows",
     "Karim Muhammad Zaheer",
   ],
   authors: [{ name: "Karim Muhammad Zaheer" }],
   openGraph: {
-    title: "Karim Muhammad Zaheer — Social Media Strategist",
+    title: "Karim Muhammad Zaheer — Content Operations & Creative Project Leader",
     description:
-      "5+ Years. 300+ Brands. Growth You Can Actually Measure. Social media strategy that turns followers into bookings.",
+      "5+ years leading cross-functional creative teams and the content operations behind them — SOPs, resource scheduling, and CRM-based pipeline tracking. Open to full-time remote roles across US (EST/PST) and Europe.",
     type: "website",
     locale: "en_US",
   },

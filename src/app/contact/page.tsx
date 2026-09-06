@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { Container } from "@/components/container";
-import { Eyebrow, SectionHeading, Rule } from "@/components/ui";
+import { Eyebrow, SectionHeading, Rule, ButtonLink } from "@/components/ui";
 import { ContactForm } from "@/components/contact-form";
 import { site } from "@/lib/content";
 
 export const metadata: Metadata = {
   title: "Contact",
   description:
-    "Start a conversation with Karim Muhammad Zaheer — social media strategist and digital marketing lead working with brands across the US, UK, and Europe.",
+    "Get in touch with Karim Muhammad Zaheer — content operations and creative project leader, open to full-time remote roles across the US (EST/PST) and Europe.",
 };
 
 const socials = [
   { label: "Fiverr", href: site.links.fiverr },
   { label: "LinkedIn", href: site.links.linkedin },
-  { label: "Instagram", href: site.links.instagram },
+  { label: site.instagramLabel, href: site.links.instagram },
 ] as const;
 
 export default function ContactPage() {
@@ -31,10 +31,16 @@ export default function ContactPage() {
             Let&apos;s grow something worth measuring.
           </SectionHeading>
           <p className="mt-8 text-lg leading-relaxed text-ink-soft sm:text-xl">
-            Based in {site.location} — working with clients across the US, UK,
-            and Europe, flexible across time zones for US remote work. Tell me
-            what you&apos;re building and I&apos;ll get back to you.
+            Based in {site.location} — open to full-time remote roles across the
+            US (EST/PST) and Europe, after five years working with teams and
+            clients in both. Tell me about the role and I&apos;ll get back to
+            you.
           </p>
+          <div className="mt-8">
+            <ButtonLink href={site.resume} external>
+              Download my resume
+            </ButtonLink>
+          </div>
         </div>
 
         {/* ---------- Two-column ---------- */}

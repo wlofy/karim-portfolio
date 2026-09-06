@@ -7,11 +7,13 @@ export function CtaBand({
   sub,
   buttonLabel,
   buttonHref,
+  buttonExternal,
 }: {
   heading: string;
   sub?: string;
   buttonLabel: string;
   buttonHref: string;
+  buttonExternal?: boolean;
 }) {
   return (
     <section className="mt-24">
@@ -37,6 +39,7 @@ export function CtaBand({
             <div className="mt-8 flex justify-center">
               <ButtonLink
                 href={buttonHref}
+                external={buttonExternal}
                 className="bg-accent text-paper hover:bg-paper hover:!text-ink"
               >
                 {buttonLabel}

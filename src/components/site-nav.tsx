@@ -56,12 +56,14 @@ export function SiteNav() {
               </Link>
             );
           })}
-          <Link
-            href="/contact"
+          <a
+            href={site.resume}
+            target="_blank"
+            rel="noopener noreferrer"
             className="rounded-full bg-ink px-5 py-2 text-sm font-medium text-paper transition-all hover:bg-accent hover:-translate-y-0.5"
           >
-            Let&apos;s talk
-          </Link>
+            Resume
+          </a>
         </div>
 
         {/* Mobile toggle */}
@@ -114,8 +116,16 @@ export function SiteNav() {
             </Link>
           ))}
           <a
-            href={`mailto:${site.email}`}
+            href={site.resume}
+            target="_blank"
+            rel="noopener noreferrer"
             className="mt-2 rounded-full bg-ink px-5 py-3 text-center text-sm font-medium text-paper"
+          >
+            Download resume
+          </a>
+          <a
+            href={`mailto:${site.email}`}
+            className="mt-2 rounded-full px-5 py-3 text-center text-sm font-medium text-ink ring-1 ring-inset ring-ink/20"
           >
             Email me
           </a>

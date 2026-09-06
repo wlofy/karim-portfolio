@@ -4,12 +4,19 @@ import { Container } from "@/components/container";
 import { Eyebrow, SectionHeading } from "@/components/ui";
 import { StatStrip } from "@/components/stats";
 import { CtaBand } from "@/components/cta-band";
-import { about, stats, experience, credentials, ctas } from "@/lib/content";
+import {
+  about,
+  stats,
+  experience,
+  credentials,
+  workflow,
+  ctas,
+} from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "About",
+  title: "About — background & experience",
   description:
-    "The origin story — from a solo Fiverr freelancer in 2019 to a digital marketing lead who has served 300+ brands across five continents. Strategy, data, and AI, with the human judgment behind it.",
+    "Background and experience of a content operations and creative project leader: five years building the SOPs, resource scheduling, and delivery pipelines behind cross-functional creative teams serving 300+ clients.",
 };
 
 export default function AboutPage() {
@@ -70,13 +77,49 @@ export default function AboutPage() {
         </Container>
       </section>
 
+      {/* ---------- The workflow I built ---------- */}
+      <section className="py-16 sm:py-24">
+        <Container>
+          <div className="max-w-2xl">
+            <Eyebrow>{workflow.eyebrow}</Eyebrow>
+            <SectionHeading className="mt-3">{workflow.heading}</SectionHeading>
+            <p className="mt-6 text-ink-soft">{workflow.intro}</p>
+          </div>
+
+          <ol className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {workflow.steps.map((step, i) => (
+              <li
+                key={step.label}
+                className="relative rounded-2xl border border-line bg-paper-2/60 p-6"
+              >
+                <span className="font-mono text-sm text-accent">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="display mt-4 text-xl text-ink">{step.label}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted">
+                  {step.body}
+                </p>
+                {i < workflow.steps.length - 1 ? (
+                  <span
+                    aria-hidden
+                    className="absolute -right-4 top-1/2 hidden -translate-y-1/2 text-accent lg:block"
+                  >
+                    →
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </section>
+
       {/* ---------- Experience timeline ---------- */}
       <section className="py-16 sm:py-24">
         <Container>
           <div className="max-w-2xl">
             <Eyebrow>Experience</Eyebrow>
             <SectionHeading className="mt-3">
-              Five years, four companies, one throughline.
+              Five years, five roles, one throughline.
             </SectionHeading>
           </div>
 
@@ -192,6 +235,7 @@ export default function AboutPage() {
         heading={ctas.about.heading}
         buttonLabel={ctas.about.button.label}
         buttonHref={ctas.about.button.href}
+        buttonExternal={ctas.about.button.external}
       />
     </>
   );

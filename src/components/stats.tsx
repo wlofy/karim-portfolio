@@ -13,7 +13,7 @@ export function StatStrip({
   return (
     <dl
       className={clsx(
-        "grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4",
+        "grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5",
         className,
       )}
     >

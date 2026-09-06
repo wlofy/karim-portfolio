@@ -1,32 +1,31 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Container } from "@/components/container";
 import { Eyebrow, SectionHeading } from "@/components/ui";
 import { CtaBand } from "@/components/cta-band";
 import { services, ctas } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "Services",
+  title: "How I work — core competencies",
   description:
-    "A full content engine — strategy through execution. Six ways I help brands turn scattered posting into a system that compounds: strategy, creative, growth, community, analytics, and AI-powered workflows.",
+    "Core competencies of a content operations and creative project leader: workflow management and SOPs, cross-functional team leadership, resource scheduling and roadmaps, creative direction, CRM pipeline management, performance reporting, and AI-augmented workflow design.",
 };
 
 const process = [
   {
     label: "Strategy",
-    body: "Audience research, platform choices, and a content plan tied to real business goals — not vanity metrics.",
+    body: "Audience research and platform choices tied to real business goals — then written down as a documented plan the team can actually run.",
   },
   {
     label: "Create",
-    body: "Campaign concepts, short-form video, and creative direction that keep design, video, and messaging aligned.",
+    body: "Briefs, resource assignment, and creative direction — with standardized handoffs between design and marketing so nothing waits on a chase-up.",
   },
   {
     label: "Distribute",
-    body: "Consistent publishing, community management, and paid amplification built around specific targets.",
+    body: "Production calendars, publishing cadence, and community management — run off a pipeline, not a to-do list.",
   },
   {
     label: "Measure",
-    body: "Analytics, competitor tracking, and reporting that turns performance data into the next move.",
+    body: "Reporting frameworks and competitor tracking that turn performance data into the next roadmap — and back into the SOP.",
   },
 ];
 
@@ -41,15 +40,14 @@ export default function ServicesPage() {
         />
         <Container className="relative">
           <div className="rise max-w-3xl">
-            <Eyebrow>What I do · Services</Eyebrow>
+            <Eyebrow>How I work · Core competencies</Eyebrow>
             <SectionHeading as="h1" className="mt-6 text-5xl sm:text-7xl">
-              A full content engine —{" "}
-              <span className="text-accent">strategy through execution.</span>
+              The systems behind{" "}
+              <span className="text-accent">creative work that ships.</span>
             </SectionHeading>
             <p className="mt-8 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl">
-              Six ways I help brands turn scattered posting into a system that
-              compounds — from the first audience insight to the reporting that
-              proves it worked.
+              Seven areas I lead — from the SOPs and resourcing behind a content
+              calendar to the reporting that proves it worked.
             </p>
           </div>
         </Container>
@@ -60,29 +58,20 @@ export default function ServicesPage() {
         <Container>
           <ul className="border-t border-line">
             {services.map((service, i) => (
-              <li key={service.title} className="group border-b border-line">
-                <Link
-                  href="/contact"
-                  className="grid grid-cols-[auto_1fr] items-start gap-x-6 gap-y-3 py-8 sm:grid-cols-[auto_1fr_auto] sm:gap-x-10 sm:py-10"
-                >
+              <li key={service.title} className="border-b border-line">
+                <div className="grid grid-cols-[auto_1fr] items-start gap-x-6 gap-y-3 py-8 sm:gap-x-10 sm:py-10">
                   <span className="font-mono text-sm text-accent sm:pt-3">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <div>
-                    <h2 className="display text-2xl leading-tight text-ink transition-colors group-hover:text-accent sm:text-4xl">
+                    <h2 className="display text-2xl leading-tight text-ink sm:text-4xl">
                       {service.title}
                     </h2>
                     <p className="mt-3 max-w-xl text-ink-soft sm:text-lg">
                       {service.blurb}
                     </p>
                   </div>
-                  <span
-                    aria-hidden
-                    className="col-start-2 text-muted transition-all group-hover:translate-x-1 group-hover:text-accent sm:col-start-3 sm:self-center"
-                  >
-                    →
-                  </span>
-                </Link>
+                </div>
               </li>
             ))}
           </ul>
@@ -127,6 +116,7 @@ export default function ServicesPage() {
         heading={ctas.about.heading}
         buttonLabel={ctas.about.button.label}
         buttonHref={ctas.about.button.href}
+        buttonExternal={ctas.about.button.external}
       />
     </>
   );
